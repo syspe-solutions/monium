@@ -1,57 +1,63 @@
 # Monium
 
+**Inventário e patrimônio open source e self-hosted: troque a planilha por um sistema único para equipamentos, imóveis, empréstimos, manutenção, garantia e depreciação, sem limite de uso e sem custo de licença.**
+
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](LICENSE)
 [![CI](https://github.com/syspe-tech/monium/actions/workflows/ci.yml/badge.svg)](https://github.com/syspe-tech/monium/actions/workflows/ci.yml)
 [![Docker publish](https://github.com/syspe-tech/monium/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/syspe-tech/monium/actions/workflows/docker-publish.yml)
+![Django](https://img.shields.io/badge/Django-5.2-092E20?logo=django&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind-CSS-06B6D4?logo=tailwindcss&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-esbuild-3178C6?logo=typescript&logoColor=white)
+![Docker](https://img.shields.io/badge/self--hosted-Docker%20Compose-2496ED?logo=docker&logoColor=white)
+![Banco](https://img.shields.io/badge/banco-SQLite%20ou%20PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 
-Monium é um sistema open source e self-hosted de gestão de inventário e
-ativos que substitui planilhas por um sistema único para rastrear
-equipamentos, empréstimos internos e manutenção — com controle
-multi-organização e alertas automáticos, sem limites de uso ou custo de
-licença.
+<!-- TODO: adicionar captura do dashboard de patrimônio (docs/screenshots/dashboard.png) -->
+
+---
+
+## Para quem é
+
+Escolas, ONGs, prefeituras, igrejas, coworkings e empresas que controlam computadores, móveis, ferramentas e imóveis numa planilha que ninguém atualiza. Você instala no seu servidor, seus dados ficam com você e não há plano pago.
 
 ## Principais recursos
 
-- **Inventário**: cadastro de itens com categoria, setor, localização, marca,
-  status e condição; dashboard com visão geral e distribuição por categoria/setor.
-- **Empréstimos**: registro de empréstimos internos com detecção automática de
-  atraso e alerta por e-mail.
-- **Manutenção**: registro de manutenções por item, com acompanhamento de
-  status para saber o que está parado para reparo.
-- **Importação/exportação de itens via CSV**: cadastro em massa a partir de
-  uma planilha existente e exportação da base para análise externa.
-- **Multi-organização**: cada conta pertence a uma ou mais organizações
-  (dono/membro), com onboarding obrigatório na criação da conta, sem limite
-  de organizações, membros ou itens.
-- **Auditoria e segurança**: log estruturado por camada (acesso, negócio,
-  segurança, performance, erros, banco de dados) com dashboards internos,
-  bloqueio por tentativas de login (exponential backoff) e trilha de
-  auditoria de alterações em modelos sensíveis.
-- **Contas**: cadastro, login, recuperação de senha, avatar, exclusão de
-  conta com período de carência.
+- **Patrimônio móvel e imóvel**: itens com categoria, setor, localização, marca, fornecedor, status, condição, valor e data de aquisição. Imóveis com cadastro próprio e **mapa por localização**. Busca global e filtros.
+- **Dashboard**: valor total do patrimônio, distribuição por categoria e setor, e alertas do que precisa de atenção.
+- **Empréstimos internos**: quem está com o quê, com detecção automática de atraso e alerta por e-mail.
+- **Manutenção**: histórico por item e o que está parado para reparo.
+- **Garantia e depreciação**: alerta de garantia perto de vencer e depreciação por categoria.
+- **Importação e exportação CSV**: traga sua planilha atual em minutos.
+- **Multi-organização**: uma conta em várias organizações (dono ou membro), logotipo próprio e onboarding guiado com categorias e setores sugeridos conforme o ramo de atuação.
+- **Segurança**: autenticação em dois fatores por e-mail, login via **LDAP/Active Directory** (opcional), bloqueio progressivo de tentativas (exponential backoff) e credenciais SMTP cifradas.
+- **Auditoria**: log estruturado por camada (acesso, negócio, segurança, performance, erros, banco) com dashboards internos e trilha de alterações em modelos sensíveis.
+- **Instalador de primeira execução**: escolha SQLite ou PostgreSQL e crie o administrador pelo navegador, sem editar arquivo.
 
-> As páginas públicas de "Serviços" e "FAQ" que existiam no site foram
-> removidas — o conteúdo real de funcionalidades vive só aqui no README, para
-> não haver duas fontes de verdade (e a segunda dessincronizar do código).
+## Arquitetura
+
+```mermaid
+flowchart LR
+    U["Navegador<br/>(web responsiva)"] --> G["gunicorn + WhiteNoise<br/>Django 5.2"]
+    G --> DB[("SQLite ou PostgreSQL")]
+    G -. "opcional" .-> LDAP["LDAP / AD"]
+    G -. "opcional" .-> SMTP["SMTP<br/>alertas e 2FA"]
+    G -. "opcional" .-> ST["Storage HTTP<br/>avatar, logo, fotos"]
+    S["Scheduler no gunicorn<br/>atrasos e garantias"] --> G
+```
+
+**Decisões de engenharia:** a stack self-hosted foi enxugada de propósito. Redis, Celery e Nginx foram removidos: o cache usa uma tabela do próprio banco, as tarefas de fundo rodam num scheduler embutido no `gunicorn.conf.py` e os estáticos são servidos pelo WhiteNoise. Resultado: **um container**, que roda até numa máquina modesta da própria organização.
 
 ## Stack
 
-- **Backend**: Django 5.2. Sem Celery/broker: as únicas duas tarefas de fundo
-  (auditoria e checagem de empréstimos atrasados) rodam de forma síncrona ou
-  via um scheduler simples embutido no `gunicorn.conf.py` — ver
-  `python manage.py check_overdue_loans`. Cache numa tabela própria do banco
-  configurado (sem Redis).
-- **Frontend**: Tailwind CSS + TypeScript (compilado via esbuild), templates
-  Django server-side.
-- **Banco de dados**: SQLite (padrão, zero configuração) ou PostgreSQL (servidor
-  externo) — escolhido no instalador de primeiro uso, ver abaixo.
-- **Infra**: Docker Compose. O próprio Django/gunicorn serve os arquivos
-  estáticos via WhiteNoise — sem reverse proxy dedicado.
+- **Backend**: Django 5.2, gunicorn, WhiteNoise. Comandos de gestão para tarefas agendadas (`check_overdue_loans`, `check_expiring_warranties`) e dados de demonstração (`populate_demo_data`).
+- **Frontend**: templates Django server-side, Tailwind CSS e TypeScript compilado via esbuild.
+- **Banco de dados**: SQLite (padrão, zero configuração) ou PostgreSQL externo, escolhido no instalador.
+- **Infra**: imagem Docker publicada no GHCR, Docker Compose com healthcheck e volume persistente para a configuração.
+- **CI**: GitHub Actions com Ruff, checagem de migrações pendentes, testes Django, typecheck e build dos assets, e Dependabot para as dependências.
 
 ## Instalação (Docker Compose)
 
 ```bash
-git clone <url-do-repositorio> monium
+git clone https://github.com/syspe-tech/monium.git
 cd monium
 cp src/.env.example src/.env
 # edite src/.env — no mínimo DJANGO_SECRET_KEY e DJANGO_ENCRYPTION_KEY
@@ -200,6 +206,21 @@ pelo controlador de dados de cada instância (ou seja, por quem opera o
 deploy), já que o projeto Monium não tem acesso aos dados de instâncias de
 terceiros.
 
+## Implantação e suporte profissional
+
+O Monium é e continuará gratuito. Se a sua organização prefere não cuidar da instalação, a **[SysPE Solutions](https://syspe.solutions)** oferece:
+
+- implantação no seu servidor ou na nuvem, com HTTPS e backup configurados;
+- importação da planilha atual e configuração de categorias, setores e usuários;
+- integração com LDAP/Active Directory;
+- suporte e personalizações.
+
+Entre em contato pelo [site](https://syspe.solutions).
+
+## Contribuindo
+
+Issues e pull requests são bem-vindos. Para rodar o ambiente local, veja [Desenvolvimento](#desenvolvimento).
+
 ## Licença
 
 Distribuído sob a [GNU Affero General Public License v3.0](LICENSE). Em
@@ -207,3 +228,7 @@ resumo: você pode usar, modificar e redistribuir livremente, inclusive
 rodando uma instância própria — mas se você rodar uma versão modificada como
 serviço de rede acessível a terceiros, é obrigado a disponibilizar o código
 dessa versão modificada para os usuários desse serviço.
+
+---
+
+Mantido por **[SysPE Solutions](https://syspe.solutions)** · [Jonathas Cardoso](https://github.com/JonathasSC)
