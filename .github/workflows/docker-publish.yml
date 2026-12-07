@@ -18,7 +18,7 @@ jobs:
   build-and-push:
     # Evita que forks tentem publicar no pacote deste repositório (falharia
     # por permissão mesmo assim, mas assim nem tenta).
-    if: github.repository == 'syspe-tech/monium'
+    if: github.repository == 'syspe-solutions/monium'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

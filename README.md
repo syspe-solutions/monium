@@ -3,8 +3,8 @@
 **Inventário e patrimônio open source e self-hosted: troque a planilha por um sistema único para equipamentos, imóveis, empréstimos, manutenção, garantia e depreciação, sem limite de uso e sem custo de licença.**
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](LICENSE)
-[![CI](https://github.com/syspe-tech/monium/actions/workflows/ci.yml/badge.svg)](https://github.com/syspe-tech/monium/actions/workflows/ci.yml)
-[![Docker publish](https://github.com/syspe-tech/monium/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/syspe-tech/monium/actions/workflows/docker-publish.yml)
+[![CI](https://github.com/syspe-solutions/monium/actions/workflows/ci.yml/badge.svg)](https://github.com/syspe-solutions/monium/actions/workflows/ci.yml)
+[![Docker publish](https://github.com/syspe-solutions/monium/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/syspe-solutions/monium/actions/workflows/docker-publish.yml)
 ![Django](https://img.shields.io/badge/Django-5.2-092E20?logo=django&logoColor=white)
 ![Tailwind](https://img.shields.io/badge/Tailwind-CSS-06B6D4?logo=tailwindcss&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-esbuild-3178C6?logo=typescript&logoColor=white)
@@ -57,7 +57,7 @@ flowchart LR
 ## Instalação (Docker Compose)
 
 ```bash
-git clone https://github.com/syspe-tech/monium.git
+git clone https://github.com/syspe-solutions/monium.git
 cd monium
 cp src/.env.example src/.env
 # edite src/.env — no mínimo DJANGO_SECRET_KEY e DJANGO_ENCRYPTION_KEY
@@ -68,7 +68,7 @@ docker compose up -d
 ```
 
 Isso baixa a imagem já pronta publicada em
-`ghcr.io/syspe-tech/monium` — não precisa compilar nada localmente.
+`ghcr.io/syspe-solutions/monium` — não precisa compilar nada localmente.
 Se preferir construir a imagem a partir do código-fonte (por exemplo,
 para testar uma alteração antes de contribuir), troque as duas últimas
 linhas por `docker compose up -d --build`.
